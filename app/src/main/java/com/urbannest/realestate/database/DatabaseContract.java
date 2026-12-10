@@ -4,7 +4,8 @@ package com.urbannest.realestate.database;
 public final class DatabaseContract {
 
     public static final String DB_NAME = "urbannest.db";
-    public static final int DB_VERSION = 1;
+    /** Version 2 keeps the four tables and fills in any catalogue rows that are not already stored. */
+    public static final int DB_VERSION = 2;
 
     public static final String CREATE_CUSTOMERS =
             "CREATE TABLE Customers ("

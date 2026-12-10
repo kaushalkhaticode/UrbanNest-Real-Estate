@@ -64,7 +64,7 @@ public class DatabaseInstrumentedTest {
         assertEquals("Casey Nguyen", customers.findById(id).getFullName());
 
         PropertyRepository properties = new PropertyRepository(context);
-        assertTrue(properties.count() >= 30);
+        assertTrue(properties.count() >= 150);
         SearchCriteria criteria = new SearchCriteria();
         criteria.setCategory(Categories.BUY);
         criteria.setPropertyType(Categories.HOUSE);
@@ -87,6 +87,6 @@ public class DatabaseInstrumentedTest {
         customers.deleteCustomer(id);
         assertNull(customers.findById(id));
         assertNull(requests.findById(requestId));
-        assertTrue(properties.count() >= 30);
+        assertTrue(properties.count() >= 150);
     }
 }

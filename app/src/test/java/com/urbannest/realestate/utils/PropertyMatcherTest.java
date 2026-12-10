@@ -18,10 +18,10 @@ public class PropertyMatcherTest {
     @Test
     public void catalogueCoversCategoriesTypesAndThirtyRecords() {
         List<Property> catalogue = PropertySeeder.catalogue();
-        assertTrue(catalogue.size() >= 30);
-        assertTrue(count(catalogue, Categories.BUY) >= 8);
-        assertTrue(count(catalogue, Categories.SELL) >= 8);
-        assertTrue(count(catalogue, Categories.RENT) >= 8);
+        assertTrue(catalogue.size() >= 150);
+        assertTrue(count(catalogue, Categories.BUY) >= 50);
+        assertTrue(count(catalogue, Categories.SELL) >= 50);
+        assertTrue(count(catalogue, Categories.RENT) >= 50);
     }
 
     @Test

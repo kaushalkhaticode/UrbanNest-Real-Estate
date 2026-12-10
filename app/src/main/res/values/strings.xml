@@ -99,7 +99,7 @@
     <string name="results_count">%1$d matching properties</string>
     <string name="results_count_one">1 matching property</string>
     <string name="sell_banner">These comparable listings can help you judge price and features for a sale.</string>
-    <string name="empty_results">No properties match these filters.</string>
+    <string name="empty_results">No properties match these search criteria. Modify the filters to try a different search. Unrelated listings are not shown.</string>
     <string name="modify_filters">Modify filters</string>
     <string name="error_property">Select a property to continue.</string>
     <string name="error_load">We could not load listings. Please try again.</string>

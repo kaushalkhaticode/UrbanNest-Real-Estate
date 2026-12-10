@@ -29,10 +29,12 @@ public class PropertyRepository {
     }
 
     public List<Property> search(SearchCriteria criteria) {
+        // Rent prices are weekly AUD amounts. Buy and Sell prices are total sale amounts.
+        // Category is part of the predicate, so a weekly range cannot match a sale listing.
         StringBuilder sql = new StringBuilder("SELECT * FROM ")
                 .append(DatabaseContract.Properties.TABLE)
-                .append(" WHERE ").append(DatabaseContract.Properties.CATEGORY).append("=?")
-                .append(" AND ").append(DatabaseContract.Properties.TYPE).append("=?")
+                .append(" WHERE LOWER(").append(DatabaseContract.Properties.CATEGORY).append(")=LOWER(TRIM(?))")
+                .append(" AND LOWER(").append(DatabaseContract.Properties.TYPE).append(")=LOWER(TRIM(?))")
                 .append(" AND ").append(DatabaseContract.Properties.PRICE).append(">=?")
                 .append(" AND ").append(DatabaseContract.Properties.PRICE).append("<=?");
         List<String> args = new ArrayList<>();

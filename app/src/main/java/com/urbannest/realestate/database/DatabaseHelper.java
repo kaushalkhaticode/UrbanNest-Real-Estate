@@ -2,14 +2,22 @@ package com.urbannest.realestate.database;
 
 import android.content.ContentValues;
 import android.content.Context;
+import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
 import com.urbannest.realestate.models.Property;
 
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+
 /**
  * Opens the app-private SQLite database, enforces foreign keys and seeds the catalogue.
  * Customer writes are parameterised in the repositories. This class does not log row values.
+ *
+ * Catalogue rows are inserted by name when the database is created, upgraded or opened.
+ * Existing customers, consent records, property requests and property primary keys are kept.
  */
 public class DatabaseHelper extends SQLiteOpenHelper {
 
@@ -48,21 +56,60 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.execSQL(DatabaseContract.INDEX_PROPERTIES);
         db.execSQL(DatabaseContract.INDEX_REQUESTS);
         db.execSQL(DatabaseContract.INDEX_CONSENT);
-        seed(db);
+        ensureCatalogue(db);
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + DatabaseContract.Consent.TABLE);
-        db.execSQL("DROP TABLE IF EXISTS " + DatabaseContract.Requests.TABLE);
-        db.execSQL("DROP TABLE IF EXISTS " + DatabaseContract.Customers.TABLE);
-        db.execSQL("DROP TABLE IF EXISTS " + DatabaseContract.Properties.TABLE);
-        onCreate(db);
+        // Version 2 does not change columns. Missing catalogue names are inserted in onOpen.
+        // Tables are not dropped, so customer, request and consent rows keep their keys.
+        if (oldVersion < 2) {
+            ensureCatalogue(db);
+        }
     }
 
-    /** onCreate is already inside a transaction, so this method does not start another one. */
-    static void seed(SQLiteDatabase db) {
+    @Override
+    public void onOpen(SQLiteDatabase db) {
+        super.onOpen(db);
+        if (!db.isReadOnly()) {
+            ensureCatalogue(db);
+        }
+    }
+
+    /**
+     * Inserts catalogue properties whose names are not already stored.
+     * Safe to call more than once. When a transaction is already open, this joins it.
+     */
+    static void ensureCatalogue(SQLiteDatabase db) {
+        if (db.inTransaction()) {
+            insertMissing(db);
+            return;
+        }
+        db.beginTransaction();
+        try {
+            insertMissing(db);
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    private static void insertMissing(SQLiteDatabase db) {
+        Set<String> existing = new HashSet<>();
+        try (Cursor cursor = db.rawQuery(
+                "SELECT " + DatabaseContract.Properties.NAME + " FROM " + DatabaseContract.Properties.TABLE,
+                null)) {
+            while (cursor.moveToNext()) {
+                String name = cursor.getString(0);
+                if (name != null) {
+                    existing.add(name.toLowerCase(Locale.ROOT));
+                }
+            }
+        }
         for (Property property : PropertySeeder.catalogue()) {
+            if (!existing.add(property.getPropertyName().toLowerCase(Locale.ROOT))) {
+                continue;
+            }
             ContentValues values = new ContentValues();
             values.put(DatabaseContract.Properties.NAME, property.getPropertyName());
             values.put(DatabaseContract.Properties.CATEGORY, property.getCategory());
@@ -74,7 +121,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             values.put(DatabaseContract.Properties.AREA, property.getArea());
             values.put(DatabaseContract.Properties.IMAGE, property.getImageResource());
             values.put(DatabaseContract.Properties.DESCRIPTION, property.getDescription());
-            db.insert(DatabaseContract.Properties.TABLE, null, values);
+            db.insertOrThrow(DatabaseContract.Properties.TABLE, null, values);
         }
     }
 }

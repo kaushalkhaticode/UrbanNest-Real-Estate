@@ -3,8 +3,11 @@ package com.urbannest.realestate.activities;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Looper;
+import android.view.View;
 import android.widget.CheckBox;
 import android.widget.TextView;
+
+import androidx.recyclerview.widget.RecyclerView;
 
 import androidx.test.core.app.ApplicationProvider;
 
@@ -14,6 +17,13 @@ import com.urbannest.realestate.database.ConsentRepository;
 import com.urbannest.realestate.database.CustomerRepository;
 import com.urbannest.realestate.database.DatabaseContract;
 import com.urbannest.realestate.database.DatabaseHelper;
+import com.urbannest.realestate.database.RequestRepository;
+import com.urbannest.realestate.models.ConsentRecord;
+import com.urbannest.realestate.models.Customer;
+import com.urbannest.realestate.models.PropertyRequest;
+import com.urbannest.realestate.models.SearchCriteria;
+import com.urbannest.realestate.utils.Categories;
+import com.urbannest.realestate.utils.IntentExtras;
 import com.urbannest.realestate.security.TestAesGcmCipher;
 import com.urbannest.realestate.utils.DateSources;
 import com.urbannest.realestate.utils.ExternalLinks;
@@ -215,6 +225,117 @@ public class WorkflowActivityTest {
             assertFalse(opened);
             assertNotNull(ShadowToast.getLatestToast());
         }
+    }
+
+    @Test
+    public void selectingAListingUpdatesTheSummary() {
+        UrbanNestApp app = ApplicationProvider.getApplicationContext();
+        long customerId = saveCustomer(app, "sydney.buyer@example.com");
+        PropertyRequest request = new PropertyRequest();
+        request.setCustomerId(customerId);
+        request.setCategory(Categories.BUY);
+        request.setPropertyType(Categories.HOUSE);
+        request.setSuburb("sydney");
+        request.setMinPrice(2_000_000);
+        request.setMaxPrice(2_300_000);
+        request.setCreatedAt("2026-12-10T10:00:00+11:00");
+        long requestId = new RequestRepository(app).save(request);
+
+        Intent launch = new Intent(app, ListingsActivity.class);
+        launch.putExtra(IntentKeys.CUSTOMER_ID, customerId);
+        launch.putExtra(IntentKeys.REQUEST_ID, requestId);
+        IntentExtras.putCriteria(launch, request.toCriteria());
+        try (ActivityController<ListingsActivity> controller =
+                     Robolectric.buildActivity(ListingsActivity.class, launch).setup()) {
+            ListingsActivity activity = controller.get();
+            assertEquals("Step 5 of 6", ((TextView) activity.findViewById(R.id.stepLabel)).getText().toString());
+            assertEquals(activity.getString(R.string.results_count_one),
+                    ((TextView) activity.findViewById(R.id.resultsCount)).getText().toString());
+            RecyclerView recycler = activity.findViewById(R.id.recycler);
+            assertEquals(View.VISIBLE, recycler.getVisibility());
+            layoutRecycler(recycler);
+            assertTrue(recycler.getChildCount() > 0);
+            View card = recycler.getChildAt(0);
+            assertTrue(((TextView) card.findViewById(R.id.propertyTitle)).getText().toString()
+                    .contains("Sydney Grove Residence"));
+            card.performClick();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(View.VISIBLE, card.findViewById(R.id.selectedLabel).getVisibility());
+            activity.findViewById(R.id.buttonNext).performClick();
+            shadowOf(Looper.getMainLooper()).idle();
+            Intent next = shadowOf(activity).getNextStartedActivity();
+            assertNotNull(next);
+            assertEquals(SummaryActivity.class.getName(), next.getComponent().getClassName());
+            try (ActivityController<SummaryActivity> summary =
+                         Robolectric.buildActivity(SummaryActivity.class, next).setup()) {
+                String text = ((TextView) summary.get().findViewById(R.id.propertySummary)).getText().toString();
+                assertTrue(text.contains("Sydney Grove Residence"));
+                assertTrue(text.contains("Buy"));
+                assertTrue(text.contains("House"));
+                assertTrue(text.contains("Sydney"));
+                assertTrue(text.contains("4 bedrooms"));
+                assertTrue(text.contains("Built 1926"));
+                assertTrue(text.contains("286"));
+                assertEquals(View.VISIBLE, summary.get().findViewById(R.id.propertyImage).getVisibility());
+                assertEquals(View.GONE, summary.get().findViewById(R.id.propertyMissing).getVisibility());
+            }
+            PropertyRequest saved = new RequestRepository(app).findById(requestId);
+            assertTrue(saved.getPropertyId() > 0);
+            assertEquals("Sydney Grove Residence",
+                    new com.urbannest.realestate.database.PropertyRepository(app).findById(saved.getPropertyId()).getPropertyName());
+        }
+    }
+
+    @Test
+    public void emptySearchShowsAMessageAndDoesNotFillUnrelatedListings() {
+        UrbanNestApp app = ApplicationProvider.getApplicationContext();
+        SearchCriteria criteria = new SearchCriteria();
+        criteria.setCategory(Categories.BUY);
+        criteria.setPropertyType(Categories.HOUSE);
+        criteria.setSuburb("Zzyzx");
+        criteria.setMinPrice(150_000);
+        criteria.setMaxPrice(3_000_000);
+        Intent launch = new Intent(app, ListingsActivity.class);
+        IntentExtras.putCriteria(launch, criteria);
+        try (ActivityController<ListingsActivity> controller =
+                     Robolectric.buildActivity(ListingsActivity.class, launch).setup()) {
+            ListingsActivity activity = controller.get();
+            assertEquals(activity.getString(R.string.results_count, 0),
+                    ((TextView) activity.findViewById(R.id.resultsCount)).getText().toString());
+            assertEquals(View.VISIBLE, activity.findViewById(R.id.emptyGroup).getVisibility());
+            assertEquals(View.GONE, activity.findViewById(R.id.recycler).getVisibility());
+            assertTrue(((TextView) activity.findViewById(R.id.emptyMessage)).getText().toString()
+                    .contains("No properties match"));
+            activity.findViewById(R.id.modifyFilters).performClick();
+            assertTrue(activity.isFinishing());
+        }
+    }
+
+    private static long saveCustomer(UrbanNestApp app, String email) {
+        Customer customer = new Customer();
+        customer.setFullName("Alex Morgan");
+        customer.setPhone("0412345678");
+        customer.setAddress("10 Example Street, Sydney NSW");
+        customer.setEmail(email);
+        customer.setLicenceNumber("NSW12345");
+        customer.setRegistrationState("NSW");
+        customer.setDateOfBirth("1990-05-15");
+        customer.setRegistrationDate("2026-12-10");
+        ConsentRecord consent = new ConsentRecord();
+        consent.setPrivacyAcknowledged(true);
+        consent.setMarketingConsent(false);
+        consent.setResearchConsent(true);
+        consent.setTimestamp("2026-12-10T10:00:00+11:00");
+        consent.setPolicyVersion(PrivacyPolicy.VERSION);
+        return new CustomerRepository(app, app.cipher()).saveWithConsent(customer, consent);
+    }
+
+    private static void layoutRecycler(RecyclerView recycler) {
+        recycler.measure(
+                View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1600, View.MeasureSpec.EXACTLY));
+        recycler.layout(0, 0, 1080, 1600);
+        shadowOf(Looper.getMainLooper()).idle();
     }
 
     private static Intent profileIntent() {
