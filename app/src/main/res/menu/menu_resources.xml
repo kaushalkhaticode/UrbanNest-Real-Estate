@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/action_service_nsw"
+        android:title="@string/link_service_nsw" />
+    <item
+        android:id="@+id/action_nsw_gov"
+        android:title="@string/link_nsw_gov" />
+    <item
+        android:id="@+id/action_fair_trading"
+        android:title="@string/link_fair_trading" />
+    <item
+        android:id="@+id/action_austrac"
+        android:title="@string/link_austrac" />
+    <item
+        android:id="@+id/action_ses"
+        android:title="@string/link_ses" />
+</menu>

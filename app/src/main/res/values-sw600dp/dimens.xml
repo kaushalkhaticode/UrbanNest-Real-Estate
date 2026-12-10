@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="screen_padding">32dp</dimen>
+    <dimen name="hero_height">280dp</dimen>
+    <dimen name="property_image_height">220dp</dimen>
+    <dimen name="chart_size">200dp</dimen>
+</resources>

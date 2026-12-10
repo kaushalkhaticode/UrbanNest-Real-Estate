@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="screen_padding">20dp</dimen>
+    <dimen name="card_radius">16dp</dimen>
+    <dimen name="section_gap">16dp</dimen>
+    <dimen name="hero_height">200dp</dimen>
+    <dimen name="logo_size">84dp</dimen>
+    <dimen name="property_image_height">168dp</dimen>
+    <dimen name="chart_size">168dp</dimen>
+    <dimen name="touch_min">48dp</dimen>
+</resources>
